@@ -1,0 +1,98 @@
+name: Deploy
+
+# Automatic deploys are DISABLED. This workflow only runs when triggered
+# manually from the Actions tab. To re-enable continuous deployment, restore the
+# push/pull_request triggers below:
+#   push:
+#     branches: [main]
+#   pull_request:
+#     branches: [main]
+on:
+  workflow_dispatch:
+
+# Never cancel an in-flight deploy; let it finish to avoid half-applied state.
+# Production and preview deploys are isolated into separate concurrency groups.
+concurrency:
+  group: deploy-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Production — runs only on a manual workflow_dispatch (auto-deploy disabled).
+  # Deploys every package (web + workers + workflows) via `turbo run deploy`.
+  # ---------------------------------------------------------------------------
+  deploy-production:
+    name: Deploy to Cloudflare (production)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.12
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Deploy gate: do not ship code that fails lint/build/test.
+      - name: Lint
+        run: bun run lint
+      - name: Build
+        run: bun run build
+      - name: Test
+        run: bun run test
+
+      # Apply pending D1 migrations to the remote production DB *before* the new
+      # code goes live.
+      - name: Apply D1 migrations (production)
+        working-directory: packages/web
+        run: bun run db:migrate:remote
+
+      - name: Deploy all packages
+        run: bun run deploy
+
+  # ---------------------------------------------------------------------------
+  # Preview — deploys to each Worker's `preview` env on PRs to main.
+  # Currently inert: the pull_request trigger is disabled above, so this job
+  # never runs. Restore that trigger to re-enable preview deploys.
+  # (Skipped for PRs from forks, which cannot access repository secrets.)
+  # ---------------------------------------------------------------------------
+  deploy-preview:
+    name: Deploy to Cloudflare (preview)
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.12
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      # Apply pending migrations to the *preview* D1 database before deploying.
+      - name: Apply D1 migrations (preview)
+        working-directory: packages/web
+        run: bunx wrangler d1 migrations apply app-db-preview --remote --env preview
+
+      - name: Deploy all packages (preview)
+        run: bun run deploy:preview

@@ -1,0 +1,7 @@
+[test]
+coverage = true
+
+[install]
+dev = true
+auto = "force"
+linker = "isolated"

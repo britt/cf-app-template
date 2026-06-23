@@ -1,0 +1,49 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "app-web",
+  "main": ".open-next/worker.js",
+  // nodejs_compat (folded-in v2 behavior) requires a compat date >= 2024-09-23.
+  "compatibility_date": "2025-03-25",
+  "compatibility_flags": ["nodejs_compat"],
+  // Deploy to <name>.<your-subdomain>.workers.dev out of the box — no custom
+  // domain or DNS required. Swap this for a `routes` entry when you have one.
+  "workers_dev": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "STATIC_ASSETS",
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+  },
+  "vars": {
+    "SITE_URL": "http://localhost:3000",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "app-db",
+      // Run `bun run setup` (or `bunx wrangler d1 create app-db`) and paste the
+      // returned id here. CI fails fast with a clear message until it's set.
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "env": {
+    "preview": {
+      "name": "app-web-preview",
+      "workers_dev": true,
+      "vars": {
+        "SITE_URL": "http://localhost:3000",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "app-db-preview",
+          "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+  },
+}

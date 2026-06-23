@@ -1,0 +1,7 @@
+# Local secrets / bindings for `wrangler dev` and `next dev`.
+# Copy to `.dev.vars` (gitignored) and fill in. These are NOT committed.
+#
+# Add the secrets your app needs here, e.g.:
+# SOME_PROVIDER_API_KEY=""
+#
+# Bindings (D1, R2, KV) come from wrangler.jsonc, not this file.

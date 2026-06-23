@@ -1,0 +1,16 @@
+# Next.js
+/.next/
+/out/
+
+# OpenNext (Next.js -> Cloudflare Workers) build output
+/.open-next/
+
+# Cloudflare Wrangler local state + generated env types
+/.wrangler/
+cloudflare-env.d.ts
+
+# Storybook
+/storybook-static/
+
+# Next.js generated
+next-env.d.ts
