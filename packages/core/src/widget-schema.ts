@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { slugify } from "./slug"
 
 // Example domain object. Replace `Widget` with your own model — the point is the
 // shape: a Zod schema validates all external input, and a `rowToX` transformer
@@ -7,7 +8,14 @@ import { z } from "zod"
 
 /** Input accepted from the outside world (API body, MCP tool args, form). */
 export const widgetInputSchema = z.object({
-  name: z.string().min(1, "name is required").max(100),
+  // Must contain at least one alphanumeric character so it yields a non-empty
+  // slug (see slugify). Without this, a name like "!!!" passes validation but
+  // produces an empty slug at insert time.
+  name: z
+    .string()
+    .min(1, "name is required")
+    .max(100)
+    .refine((name) => slugify(name).length > 0, "name must contain a letter or number"),
 })
 export type WidgetInput = z.infer<typeof widgetInputSchema>
 

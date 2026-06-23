@@ -11,6 +11,9 @@ describe("widgetInputSchema", () => {
   it("rejects a name longer than 100 chars", () => {
     expect(widgetInputSchema.safeParse({ name: "x".repeat(101) }).success).toBe(false)
   })
+  it("rejects a name with no alphanumerics (would yield an empty slug)", () => {
+    expect(widgetInputSchema.safeParse({ name: "!!!" }).success).toBe(false)
+  })
 })
 
 describe("rowToWidget", () => {
