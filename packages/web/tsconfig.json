@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "types": ["node", "vitest/globals", "@cloudflare/workers-types"],
+    "plugins": [{ "name": "next" }],
+    // TS 6+ resolves `paths` relative to this tsconfig; no `baseUrl` needed
+    // (baseUrl is deprecated in TS 6 and removed in TS 7).
+    "paths": {
+      "@/*": ["./src/*"],
+      "@app/core/*": ["../core/src/*"]
+    },
+    // Next.js requires these overrides of the bundler-mode base config
+    "jsx": "preserve",
+    "allowImportingTsExtensions": false,
+    "verbatimModuleSyntax": false,
+    "incremental": true,
+    "isolatedModules": true,
+    "noEmit": true
+  },
+  "include": ["next-env.d.ts", "cloudflare-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", ".next", ".open-next"]
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "app-greeting-workflow",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-03-25",
+  "compatibility_flags": ["nodejs_compat"],
+  // Deploys with zero external resources; the Workflow binding points at the
+  // class exported from this same Worker.
+  "workers_dev": true,
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "workflows": [
+    {
+      "name": "greeting-workflow",
+      "binding": "GREETING_WORKFLOW",
+      "class_name": "GreetingWorkflow",
+    },
+  ],
+  "env": {
+    "preview": {
+      "name": "app-greeting-workflow-preview",
+      "workers_dev": true,
+      "workflows": [
+        {
+          "name": "greeting-workflow-preview",
+          "binding": "GREETING_WORKFLOW",
+          "class_name": "GreetingWorkflow",
+        },
+      ],
+    },
+  },
+}
