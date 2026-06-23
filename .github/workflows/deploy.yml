@@ -1,12 +1,14 @@
 name: Deploy
 
+# Automatic deploys are DISABLED. This workflow only runs when triggered
+# manually from the Actions tab. To re-enable continuous deployment, restore the
+# push/pull_request triggers below:
+#   push:
+#     branches: [main]
+#   pull_request:
+#     branches: [main]
 on:
-  # Production deploy: a merged PR (or any direct push) to main.
-  push:
-    branches: [main]
-  # Preview deploy: every PR targeting main (same-repo branches only — see job guard).
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 # Never cancel an in-flight deploy; let it finish to avoid half-applied state.
 # Production and preview deploys are isolated into separate concurrency groups.
@@ -16,12 +18,12 @@ concurrency:
 
 jobs:
   # ---------------------------------------------------------------------------
-  # Production — runs only on push to main (i.e. when a PR is merged).
+  # Production — runs only on a manual workflow_dispatch (auto-deploy disabled).
   # Deploys every package (web + workers + workflows) via `turbo run deploy`.
   # ---------------------------------------------------------------------------
   deploy-production:
     name: Deploy to Cloudflare (production)
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -57,8 +59,10 @@ jobs:
         run: bun run deploy
 
   # ---------------------------------------------------------------------------
-  # Preview — runs on PRs to main, against each Worker's `preview` env.
-  # Skipped for PRs from forks, which cannot access repository secrets.
+  # Preview — deploys to each Worker's `preview` env on PRs to main.
+  # Currently inert: the pull_request trigger is disabled above, so this job
+  # never runs. Restore that trigger to re-enable preview deploys.
+  # (Skipped for PRs from forks, which cannot access repository secrets.)
   # ---------------------------------------------------------------------------
   deploy-preview:
     name: Deploy to Cloudflare (preview)
