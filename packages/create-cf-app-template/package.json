@@ -1,0 +1,39 @@
+{
+  "name": "create-cf-app-template",
+  "version": "0.1.0",
+  "description": "Scaffold a new Next.js on Cloudflare Workers app from britt/cf-app-template.",
+  "type": "module",
+  "bin": {
+    "create-cf-app-template": "./src/cli.js"
+  },
+  "files": [
+    "src/cli.js",
+    "src/scaffold.js"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/britt/cf-app-template.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "giget": "^3.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@vitest/coverage-v8": "^4.1.9",
+    "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.1.8",
+    "vitest": "^4.1.9"
+  }
+}
