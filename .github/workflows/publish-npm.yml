@@ -1,0 +1,94 @@
+name: Publish npm package
+
+# Runs when a tag like v0.1.0 is pushed. To release: bump the version in
+# packages/create-cf-app-template/package.json, merge to main, then tag it:
+#   git tag v0.1.0 && git push origin v0.1.0
+# workflow_dispatch is also available for re-running a failed publish by hand.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-npm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish create-cf-app-template
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # required to create the GitHub release
+      id-token: write # required for npm provenance
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.12
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bunx turbo run lint --filter=create-cf-app-template
+
+      - name: Test
+        run: bunx turbo run test --filter=create-cf-app-template
+
+      # On a tag push, fail fast if the tag and package.json disagree — that
+      # means the release was cut against the wrong version. workflow_dispatch
+      # has no tag to check against, so it just publishes whatever is checked out.
+      - name: Check tag matches package version
+        if: github.event_name == 'push'
+        working-directory: packages/create-cf-app-template
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME (version $TAG_VERSION) doesn't match package.json version $PKG_VERSION" >&2
+            exit 1
+          fi
+
+      # npm (not bun) is required here: `npm publish` is what understands
+      # registry-url auth and --provenance; bun's own publish support doesn't
+      # cover provenance attestation yet.
+      - name: Set up Node for npm publish
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Skip if this version is already published
+        id: version_check
+        working-directory: packages/create-cf-app-template
+        run: |
+          LOCAL_VERSION=$(node -p "require('./package.json').version")
+          echo "version=$LOCAL_VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "create-cf-app-template@$LOCAL_VERSION" version >/dev/null 2>&1; then
+            echo "Version $LOCAL_VERSION is already on npm — skipping publish."
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to npm
+        if: steps.version_check.outputs.already_published == 'false'
+        working-directory: packages/create-cf-app-template
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Only on an actual tag push (not workflow_dispatch, which may not have
+      # a tag) and only once we know the version was actually published.
+      - name: Create GitHub release
+        if: github.event_name == 'push' && steps.version_check.outputs.already_published == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
