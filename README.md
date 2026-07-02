@@ -4,6 +4,14 @@ A template for deploying **Next.js apps on Cloudflare Workers**, structured as a
 **bun + Turborepo** monorepo. Business logic is consolidated in a shared `core`
 package; the web app, each Worker, and each Workflow live in their own packages.
 
+## Use this template
+
+- **GitHub:** click "Use this template" on the repo page, or
+  `gh repo create my-app --template britt/cf-app-template`.
+- **npm:** `npm create cf-app-template my-app` (or `bunx create-cf-app-template
+my-app`) downloads the template into `my-app`, renames the root package, and
+  runs `bun install`. See `packages/create-cf-app-template`.
+
 ## Stack
 
 - **Language:** TypeScript 6 — **bun** workspaces + **Turborepo**
