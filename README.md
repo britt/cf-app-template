@@ -75,7 +75,7 @@ scaffold into a non-empty directory.
 - [**bun**](https://bun.sh) 1.3+ (this repo pins `bun@1.3.12` via
   `packageManager`) — the only supported package manager; never npm/yarn/pnpm
   for installing dependencies
-- **Node.js 18+** for local tooling (Wrangler, Next.js CLI, etc.)
+- **Node.js 22.12+** for local tooling (Wrangler, Next.js CLI, etc.)
 - A **Cloudflare account** and the [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/)
   (installed automatically as a dev dependency — no separate global install
   needed)
